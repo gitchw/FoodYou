@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.maksimowiczm.foodyou.common.file.openExportOutputStream
 import com.maksimowiczm.foodyou.importexport.domain.entity.ProductField
 import com.maksimowiczm.foodyou.importexport.domain.usecase.ExportCsvProductsUseCase
 import java.io.BufferedWriter
@@ -29,7 +30,7 @@ internal class ExportProductsViewModel(
         viewModelScope.launch {
             withContext(Dispatchers.IO) {
                 try {
-                    val stream = context.contentResolver.openOutputStream(uri)
+                    val stream = context.contentResolver.openExportOutputStream(uri)
 
                     if (stream == null) {
                         _uiState.value =
@@ -39,9 +40,8 @@ internal class ExportProductsViewModel(
                         return@withContext
                     }
 
-                    addCloseable(stream)
-
-                    stream.bufferedWriter().use { handleWriter(it) }
+                    val count = stream.use { it.bufferedWriter().use(::handleWriter) }
+                    _uiState.value = UiState.Exported(count)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: Exception) {
@@ -51,7 +51,7 @@ internal class ExportProductsViewModel(
         }
     }
 
-    private suspend fun handleWriter(writer: BufferedWriter) {
+    private suspend fun handleWriter(writer: BufferedWriter): Int =
         flow {
                 val lines = exportCsvProductsUseCase.export(ProductField.entries)
                 var count = 0
@@ -65,6 +65,4 @@ internal class ExportProductsViewModel(
             .conflate()
             .onEach { _uiState.value = UiState.Exporting(it) }
             .last()
-            .let { _uiState.value = UiState.Exported(it) }
-    }
 }

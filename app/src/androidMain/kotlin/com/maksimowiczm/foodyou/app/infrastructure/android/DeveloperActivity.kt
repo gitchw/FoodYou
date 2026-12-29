@@ -48,6 +48,7 @@ import com.maksimowiczm.foodyou.app.ui.common.component.ArrowBackIconButton
 import com.maksimowiczm.foodyou.app.ui.theme.FoodYouTheme
 import com.maksimowiczm.foodyou.common.compose.utility.LocalClipboardManager
 import com.maksimowiczm.foodyou.common.extension.now
+import com.maksimowiczm.foodyou.common.file.openExportOutputStream
 import foodyou.app.generated.resources.*
 import java.io.InputStream
 import java.io.OutputStream
@@ -171,7 +172,7 @@ private fun Context.SaveDatabaseListItem() {
             if (uri == null) {
                 return@rememberLauncherForActivityResult
             } else {
-                val stream = contentResolver.openOutputStream(uri)
+                val stream = contentResolver.openExportOutputStream(uri)
 
                 if (stream == null) {
                     return@rememberLauncherForActivityResult
@@ -288,11 +289,13 @@ private fun Context.ReplaceDatabaseListItem(onLock: () -> Unit, onFinish: () -> 
 private fun Context.backupDatabase(database: FoodYouDatabase, outputStream: OutputStream) {
     runBlocking(Dispatchers.IO) {
         database.useWriterConnection { it.execSQL("PRAGMA wal_checkpoint(FULL);") }
-    }
 
-    // Copy the database from the app's database path to the output stream
-    val dbFile = getDatabasePath(DATABASE_NAME)
-    dbFile.inputStream().use { input -> input.copyTo(outputStream) }
+        // The database uses WAL mode. Checkpoint it before copying so the exported file contains
+        // the latest committed changes instead of only the main database file.
+        val dbFile = getDatabasePath(DATABASE_NAME)
+        dbFile.inputStream().use { input -> input.copyTo(outputStream) }
+        outputStream.flush()
+    }
 }
 
 private fun Context.replaceDatabase(database: FoodYouDatabase, stream: InputStream) {
