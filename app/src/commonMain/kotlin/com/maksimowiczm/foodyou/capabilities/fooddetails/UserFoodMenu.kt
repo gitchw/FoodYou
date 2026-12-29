@@ -40,7 +40,7 @@ fun UserFoodMenu(
         AlertDialog(
             onDismissRequest = { showDeleteDialog = false },
             title = { Text(stringResource(Res.string.question_delete_food)) },
-            text = { Text(stringResource(Res.string.description_delete_food)) },
+            text = { Text(stringResource(Res.string.description_delete_food_impact)) },
             confirmButton = {
                 Button(
                     onClick = {

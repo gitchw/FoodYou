@@ -184,6 +184,7 @@
     </plurals>
 
     <string name="description_delete_food">Food will be deleted permanently</string>
+    <string name="description_delete_food_impact">Food will be deleted permanently. Diary entries using it and recipe ingredients containing it will also be removed.</string>
 
     <string name="description_incomplete_nutrition_data">Some of the used products lack this value; therefore, the displayed value might not be accurate</string>
     <string name="headline_external_services">External services</string>
