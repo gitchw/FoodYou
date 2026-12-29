@@ -421,22 +421,26 @@ class FoodDiaryIntegrationTest {
                             packageQuantity = null,
                         ),
                 )
-            val entryId = FoodDiaryEntryId()
-            foodDiaryService.handle(
-                id = entryId,
-                command =
-                    FoodDiaryEntryCommand.Create(
-                        id = entryId,
-                        profileIds = setOf(profileId),
-                        snapshot = snapshot,
-                        mealId = mealId,
-                        entryTimestamp = Clock.System.now(),
-                    ),
-            )
+            val entryIds = List(3) { FoodDiaryEntryId() }
+            entryIds.forEach { entryId ->
+                foodDiaryService.handle(
+                    id = entryId,
+                    command =
+                        FoodDiaryEntryCommand.Create(
+                            id = entryId,
+                            profileIds = setOf(profileId),
+                            snapshot = snapshot,
+                            mealId = mealId,
+                            entryTimestamp = Clock.System.now(),
+                        ),
+                )
+            }
 
-            // 3. Wait until entry is created and indexed
-            waitForComposition(entryId, FoodSnapshotId.UserProduct(productId.value))
-            foodDiaryService.observe(entryId).filterNotNull().first()
+            // 3. Wait until entries are created and indexed
+            entryIds.forEach { entryId ->
+                waitForComposition(entryId, FoodSnapshotId.UserProduct(productId.value))
+                foodDiaryService.observe(entryId).filterNotNull().first()
+            }
 
             // 4. Delete the User Product
             userProductService.handle(
@@ -444,9 +448,11 @@ class FoodDiaryIntegrationTest {
                 command = UserProductCommand.Remove(strategy = DeleteStrategy.Delete),
             )
 
-            // 5. Verify the diary entry has been deleted
-            val deletedEntry = foodDiaryService.observe(entryId).first { it == null }
-            assertEquals(null, deletedEntry)
+            // 5. Verify all historical diary entries have been deleted
+            entryIds.forEach { entryId ->
+                val deletedEntry = foodDiaryService.observe(entryId).first { it == null }
+                assertEquals(null, deletedEntry)
+            }
         }
     }
 
